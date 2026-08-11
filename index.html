@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Butcher Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --paper:#e9dfc8;
+    --paper-dark:#dcd0b2;
+    --ink:#2b2420;
+    --blood:#8a2b23;
+    --blood-dark:#6e211b;
+    --line:#b8a97e;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 1px, transparent 1px, transparent 3px),
+      var(--paper);
+    font-family:'Roboto Mono', monospace;
+    color:var(--ink);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:32px 16px 60px;
+  }
+
+  .ticket{
+    width:100%;
+    max-width:420px;
+    background:var(--paper);
+    border:2px solid var(--ink);
+    position:relative;
+    box-shadow:6px 6px 0 rgba(43,36,32,0.15);
+  }
+
+  .ticket::before{
+    content:"";
+    position:absolute;
+    inset:6px;
+    border:1px dashed var(--line);
+    pointer-events:none;
+  }
+
+  .header{
+    text-align:center;
+    padding:22px 20px 16px;
+    border-bottom:2px solid var(--ink);
+  }
+
+  .header .eyebrow{
+    font-family:'Oswald', sans-serif;
+    font-size:11px;
+    letter-spacing:0.35em;
+    color:var(--blood);
+    font-weight:600;
+  }
+
+  .header h1{
+    font-family:'Oswald', sans-serif;
+    font-size:28px;
+    letter-spacing:0.04em;
+    margin:6px 0 2px;
+    font-weight:700;
+    text-transform:uppercase;
+  }
+
+  .header .sub{
+    font-size:11px;
+    color:#6b6156;
+    letter-spacing:0.08em;
+  }
+
+  .cut-line{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:0 20px;
+    margin-top:14px;
+  }
+  .cut-line span{
+    font-size:9px;
+    letter-spacing:0.2em;
+    color:#8a7f6f;
+  }
+  .cut-line::before, .cut-line::after{
+    content:"";
+    flex:1;
+    border-top:1px dashed var(--line);
+  }
+
+  form{
+    padding:16px 20px 4px;
+  }
+
+  .field{
+    margin-bottom:16px;
+  }
+
+  label{
+    display:block;
+    font-family:'Oswald', sans-serif;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-bottom:6px;
+    color:var(--ink);
+  }
+
+  .input-wrap{
+    position:relative;
+    display:flex;
+    align-items:center;
+    border-bottom:2px solid var(--ink);
+  }
+
+  .input-wrap .prefix, .input-wrap .suffix{
+    font-size:14px;
+    color:var(--blood);
+    font-weight:700;
+  }
+
+  .input-wrap .prefix{ margin-right:4px; }
+  .input-wrap .suffix{ margin-left:4px; }
+
+  input[type="number"]{
+    flex:1;
+    width:100%;
+    border:none;
+    background:transparent;
+    font-family:'Roboto Mono', monospace;
+    font-size:16px;
+    padding:8px 2px;
+    color:var(--ink);
+    outline:none;
+  }
+
+  input[type="number"]:focus-visible{
+    outline:2px solid var(--blood);
+    outline-offset:2px;
+  }
+
+  input::placeholder{ color:#a89b86; }
+
+  .field-hint{
+    font-size:10px;
+    color:#8a7f6f;
+    margin-top:4px;
+    letter-spacing:0.02em;
+  }
+
+  button{
+    width:100%;
+    margin-top:6px;
+    padding:14px;
+    background:var(--blood);
+    color:var(--paper);
+    border:none;
+    font-family:'Oswald', sans-serif;
+    font-size:15px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    font-weight:700;
+    cursor:pointer;
+    transition:background 0.15s ease, transform 0.05s ease;
+  }
+  button:hover{ background:var(--blood-dark); }
+  button:active{ transform:translateY(1px); }
+  button:focus-visible{ outline:2px solid var(--ink); outline-offset:3px; }
+
+  .error{
+    color:var(--blood);
+    font-size:12px;
+    margin-top:10px;
+    display:none;
+    letter-spacing:0.02em;
+  }
+
+  .results{
+    margin:20px 20px 22px;
+    padding-top:16px;
+    border-top:2px solid var(--ink);
+    display:none;
+  }
+
+  .results.show{ display:block; }
+
+  .row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:7px 0;
+    border-bottom:1px dotted var(--line);
+    font-size:13px;
+  }
+
+  .row .k{
+    color:#5a5147;
+    letter-spacing:0.03em;
+  }
+
+  .row .v{
+    font-weight:700;
+    font-size:15px;
+  }
+
+  .row.total{
+    border-bottom:none;
+    border-top:2px solid var(--ink);
+    margin-top:8px;
+    padding-top:14px;
+  }
+
+  .row.total .k{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    font-size:12px;
+    color:var(--ink);
+    letter-spacing:0.08em;
+  }
+
+  .row.total .v{
+    font-size:24px;
+    color:var(--blood);
+  }
+
+  .stamp{
+    position:absolute;
+    top:18px;
+    right:-10px;
+    width:78px;
+    height:78px;
+    border:3px solid var(--blood);
+    border-radius:50%;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    transform:rotate(11deg);
+    opacity:0.85;
+  }
+  .stamp.show{ display:flex; }
+  .stamp-text{
+    font-family:'Oswald', sans-serif;
+    color:var(--blood);
+    font-size:10px;
+    font-weight:700;
+    text-align:center;
+    letter-spacing:0.05em;
+    line-height:1.15;
+  }
+  .stamp-text .pct{
+    font-size:18px;
+    display:block;
+  }
+
+  .footer-note{
+    text-align:center;
+    padding:14px 20px 20px;
+    font-size:9.5px;
+    color:#8a7f6f;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ticket">
+  <div class="stamp" id="stamp">
+    <div class="stamp-text"><span class="pct" id="stampPct">42%</span>MARGIN</div>
+  </div>
+
+  <div class="header">
+    <div class="eyebrow">Cut &amp; Yield Ticket</div>
+    <h1>Butcher Calculator</h1>
+    <div class="sub">Trim loss · true cost · retail price</div>
+  </div>
+
+  <div class="cut-line"><span>ENTER WEIGHTS</span></div>
+
+  <form id="calcForm">
+    <div class="field">
+      <label for="pricePerLb">Purveyor price / lb</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="pricePerLb" step="0.01" min="0" placeholder="0.00" required>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="weightBefore">Weight before trimming</label>
+      <div class="input-wrap">
+        <input type="number" id="weightBefore" step="0.01" min="0" placeholder="0.00" required>
+        <span class="suffix">lb</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="weightAfter">Weight after trimming</label>
+      <div class="input-wrap">
+        <input type="number" id="weightAfter" step="0.01" min="0" placeholder="0.00" required>
+        <span class="suffix">lb</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="trimWeight">Trim weight (usable elsewhere)</label>
+      <div class="input-wrap">
+        <input type="number" id="trimWeight" step="0.01" min="0" placeholder="0.00" required>
+        <span class="suffix">lb</span>
+      </div>
+      <div class="field-hint">Fat, bone, or scrap that gets used — e.g. stock, grind. Waste weight is calculated as what's left over.</div>
+    </div>
+
+    <div class="field">
+      <label for="margin">Target profit margin</label>
+      <div class="input-wrap">
+        <input type="number" id="margin" step="1" min="0" max="99" value="42">
+        <span class="suffix">%</span>
+      </div>
+    </div>
+
+    <div class="error" id="errorMsg"></div>
+
+    <button type="submit">Calculate</button>
+  </form>
+
+  <div class="results" id="results">
+    <div class="cut-line"><span>TICKET SUMMARY</span></div>
+    <div class="row">
+      <span class="k">Actual price paid</span>
+      <span class="v" id="rActual">—</span>
+    </div>
+    <div class="row">
+      <span class="k">Trim weight (usable)</span>
+      <span class="v" id="rTrim">—</span>
+    </div>
+    <div class="row">
+      <span class="k">Waste weight (discarded)</span>
+      <span class="v" id="rWasteWeight">—</span>
+    </div>
+    <div class="row">
+      <span class="k">Waste %</span>
+      <span class="v" id="rWaste">—</span>
+    </div>
+    <div class="row">
+      <span class="k">Cost / usable lb</span>
+      <span class="v" id="rCost">—</span>
+    </div>
+    <div class="row total">
+      <span class="k">Recommended retail</span>
+      <span class="v" id="rRetail">—</span>
+    </div>
+  </div>
+
+  <div class="footer-note">Yield &amp; pricing worksheet</div>
+</div>
+
+<script>
+  const form = document.getElementById('calcForm');
+  const errorMsg = document.getElementById('errorMsg');
+  const results = document.getElementById('results');
+  const stamp = document.getElementById('stamp');
+  const stampPct = document.getElementById('stampPct');
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    errorMsg.style.display = 'none';
+
+    const price = parseFloat(document.getElementById('pricePerLb').value);
+    const before = parseFloat(document.getElementById('weightBefore').value);
+    const after = parseFloat(document.getElementById('weightAfter').value);
+    const trimWeight = parseFloat(document.getElementById('trimWeight').value);
+    const marginInput = document.getElementById('margin').value;
+    const margin = (marginInput === '' ? 42 : parseFloat(marginInput)) / 100;
+
+    if ([price, before, after, trimWeight].some(v => isNaN(v))){
+      showError('Fill in all fields with numbers.');
+      return;
+    }
+    if (before <= 0 || after <= 0){
+      showError('Weights must be greater than 0.');
+      return;
+    }
+    if (after > before){
+      showError("Weight after trimming can't exceed weight before trimming.");
+      return;
+    }
+    if (trimWeight < 0){
+      showError('Trim weight can\'t be negative.');
+      return;
+    }
+    const totalLoss = before - after;
+    if (trimWeight > totalLoss){
+      showError("Trim weight can't exceed total loss (before − after).");
+      return;
+    }
+    if (margin >= 1 || margin < 0){
+      showError('Profit margin must be between 0 and 99%.');
+      return;
+    }
+
+    const actualPrice = price * before;
+    const wasteWeight = totalLoss - trimWeight;
+    const wastePct = (wasteWeight / before) * 100;
+    const costPerUsableLb = actualPrice / after;
+    const retailPrice = costPerUsableLb / (1 - margin);
+
+    document.getElementById('rActual').textContent = '$' + actualPrice.toFixed(2);
+    document.getElementById('rTrim').textContent = trimWeight.toFixed(2) + ' lb';
+    document.getElementById('rWasteWeight').textContent = wasteWeight.toFixed(2) + ' lb';
+    document.getElementById('rWaste').textContent = wastePct.toFixed(1) + '%';
+    document.getElementById('rCost').textContent = '$' + costPerUsableLb.toFixed(2) + ' /lb';
+    document.getElementById('rRetail').textContent = '$' + retailPrice.toFixed(2) + ' /lb';
+
+    stampPct.innerHTML = (margin * 100).toFixed(0) + '%<br><span style="font-size:9px;">MARGIN</span>';
+    stamp.classList.add('show');
+    results.classList.add('show');
+  });
+
+  function showError(msg){
+    errorMsg.textContent = msg;
+    errorMsg.style.display = 'block';
+    results.classList.remove('show');
+    stamp.classList.remove('show');
+  }
+</script>
+
+</body>
+</html>
