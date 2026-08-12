@@ -48,7 +48,7 @@ The idea is simple:
 
 ## Status
 
-🚧 **Early Development / Prototype**
+ **Early Development / Prototype**
 
 The current version is a client-side web application built with HTML, CSS, and JavaScript.
 
