@@ -96,6 +96,54 @@
     border-top:1px dashed var(--line);
   }
 
+  .unit-toggle{
+    display:flex;
+    gap:18px;
+    padding:12px 20px 4px;
+    flex-wrap:wrap;
+  }
+
+  .toggle-group{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .toggle-label{
+    font-size:9px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:#8a7f6f;
+    margin-right:2px;
+  }
+
+  .toggle-btn{
+    font-family:'Roboto Mono', monospace;
+    font-size:12px;
+    font-weight:700;
+    padding:4px 10px;
+    border:1.5px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    cursor:pointer;
+    text-transform:none;
+    letter-spacing:0;
+  }
+
+  .toggle-btn + .toggle-btn{
+    border-left:none;
+  }
+
+  .toggle-btn.active{
+    background:var(--ink);
+    color:var(--paper);
+  }
+
+  .toggle-btn:focus-visible{
+    outline:2px solid var(--blood);
+    outline-offset:2px;
+  }
+
   form{
     padding:16px 20px 4px;
   }
@@ -174,6 +222,19 @@
   button:hover{ background:var(--blood-dark); }
   button:active{ transform:translateY(1px); }
   button:focus-visible{ outline:2px solid var(--ink); outline-offset:3px; }
+
+  .btn-row{
+    display:flex;
+    gap:10px;
+  }
+  .btn-row button{ margin-top:6px; }
+
+  .btn-secondary{
+    background:transparent;
+    color:var(--ink);
+    border:2px solid var(--ink) !important;
+  }
+  .btn-secondary:hover{ background:var(--paper-dark); }
 
   .error{
     color:var(--blood);
@@ -289,11 +350,24 @@
 
   <div class="cut-line"><span>ENTER WEIGHTS</span></div>
 
+  <div class="unit-toggle">
+    <div class="toggle-group">
+      <span class="toggle-label">Weight</span>
+      <button type="button" class="toggle-btn active" data-unit-group="weight" data-value="lb">lb</button>
+      <button type="button" class="toggle-btn" data-unit-group="weight" data-value="kg">kg</button>
+    </div>
+    <div class="toggle-group">
+      <span class="toggle-label">Currency</span>
+      <button type="button" class="toggle-btn active" data-unit-group="currency" data-value="$">$</button>
+      <button type="button" class="toggle-btn" data-unit-group="currency" data-value="£">£</button>
+    </div>
+  </div>
+
   <form id="calcForm">
     <div class="field">
-      <label for="pricePerLb">Purveyor price / lb</label>
+      <label for="pricePerLb">Purveyor price / <span class="unitWeightLabel">lb</span></label>
       <div class="input-wrap">
-        <span class="prefix">$</span>
+        <span class="prefix unitCurrency">$</span>
         <input type="number" id="pricePerLb" step="0.01" min="0" placeholder="0.00" required>
       </div>
     </div>
@@ -302,7 +376,7 @@
       <label for="weightBefore">Weight before trimming</label>
       <div class="input-wrap">
         <input type="number" id="weightBefore" step="0.01" min="0" placeholder="0.00" required>
-        <span class="suffix">lb</span>
+        <span class="suffix unitWeight">lb</span>
       </div>
     </div>
 
@@ -310,7 +384,7 @@
       <label for="weightAfter">Weight after trimming</label>
       <div class="input-wrap">
         <input type="number" id="weightAfter" step="0.01" min="0" placeholder="0.00" required>
-        <span class="suffix">lb</span>
+        <span class="suffix unitWeight">lb</span>
       </div>
     </div>
 
@@ -318,7 +392,7 @@
       <label for="trimWeight">Trim weight (usable elsewhere)</label>
       <div class="input-wrap">
         <input type="number" id="trimWeight" step="0.01" min="0" placeholder="0.00" required>
-        <span class="suffix">lb</span>
+        <span class="suffix unitWeight">lb</span>
       </div>
       <div class="field-hint">Fat, bone, or scrap that gets used — e.g. stock, grind. Waste weight is calculated as what's left over.</div>
     </div>
@@ -333,7 +407,10 @@
 
     <div class="error" id="errorMsg"></div>
 
-    <button type="submit">Calculate</button>
+    <div class="btn-row">
+      <button type="submit">Calculate</button>
+      <button type="button" id="clearBtn" class="btn-secondary">Clear</button>
+    </div>
   </form>
 
   <div class="results" id="results">
@@ -355,7 +432,7 @@
       <span class="v" id="rWaste">—</span>
     </div>
     <div class="row">
-      <span class="k">Cost / usable lb</span>
+      <span class="k">Cost / usable <span class="unitWeightLabel">lb</span></span>
       <span class="v" id="rCost">—</span>
     </div>
     <div class="row total">
@@ -373,6 +450,30 @@
   const results = document.getElementById('results');
   const stamp = document.getElementById('stamp');
   const stampPct = document.getElementById('stampPct');
+
+  let weightUnit = 'lb';
+  let currencySymbol = '$';
+
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const group = btn.dataset.unitGroup;
+      document.querySelectorAll(`.toggle-btn[data-unit-group="${group}"]`).forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (group === 'weight'){
+        weightUnit = btn.dataset.value;
+        document.querySelectorAll('.unitWeight, .unitWeightLabel').forEach(el => el.textContent = weightUnit);
+      } else {
+        currencySymbol = btn.dataset.value;
+        document.querySelectorAll('.unitCurrency').forEach(el => el.textContent = currencySymbol);
+      }
+
+      // refresh any already-shown results with the new units
+      if (results.classList.contains('show')){
+        form.dispatchEvent(new Event('submit', {cancelable:true}));
+      }
+    });
+  });
 
   form.addEventListener('submit', function(e){
     e.preventDefault();
@@ -417,12 +518,12 @@
     const costPerUsableLb = actualPrice / after;
     const retailPrice = costPerUsableLb / (1 - margin);
 
-    document.getElementById('rActual').textContent = '$' + actualPrice.toFixed(2);
-    document.getElementById('rTrim').textContent = trimWeight.toFixed(2) + ' lb';
-    document.getElementById('rWasteWeight').textContent = wasteWeight.toFixed(2) + ' lb';
+    document.getElementById('rActual').textContent = currencySymbol + actualPrice.toFixed(2);
+    document.getElementById('rTrim').textContent = trimWeight.toFixed(2) + ' ' + weightUnit;
+    document.getElementById('rWasteWeight').textContent = wasteWeight.toFixed(2) + ' ' + weightUnit;
     document.getElementById('rWaste').textContent = wastePct.toFixed(1) + '%';
-    document.getElementById('rCost').textContent = '$' + costPerUsableLb.toFixed(2) + ' /lb';
-    document.getElementById('rRetail').textContent = '$' + retailPrice.toFixed(2) + ' /lb';
+    document.getElementById('rCost').textContent = currencySymbol + costPerUsableLb.toFixed(2) + ' /' + weightUnit;
+    document.getElementById('rRetail').textContent = currencySymbol + retailPrice.toFixed(2) + ' /' + weightUnit;
 
     stampPct.innerHTML = (margin * 100).toFixed(0) + '%<br><span style="font-size:9px;">MARGIN</span>';
     stamp.classList.add('show');
@@ -435,6 +536,15 @@
     results.classList.remove('show');
     stamp.classList.remove('show');
   }
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    form.reset();
+    document.getElementById('margin').value = 42;
+    errorMsg.style.display = 'none';
+    results.classList.remove('show');
+    stamp.classList.remove('show');
+    document.getElementById('pricePerLb').focus();
+  });
 </script>
 
 </body>
